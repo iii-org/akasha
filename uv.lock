@@ -117,7 +117,7 @@ wheels = [
 
 [[package]]
 name = "akasha-terminal"
-version = "1.9.0"
+version = "1.9.1"
 source = { editable = "." }
 dependencies = [
     { name = "anthropic" },

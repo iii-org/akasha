@@ -19,6 +19,20 @@ print(answer)
 
 `gemini:gemini-2.5-flash` accepts image and text input and returns a text answer. The image is not modified.
 
+For multiple images, Akasha inserts a label such as `Image 1 (original.png):`
+before each image. Refer to files by name, or use their numbers when names repeat.
+
+```python
+answer = qa.vision(
+    prompt="What changed in revised.png compared with original.png?",
+    image_path=["./original.png", "./revised.png"],
+)
+print(answer)
+```
+
+OpenAI, Gemini and Anthropic receive filenames in multi-image requests.
+Labels omit local directories and URL query strings. Single-image requests are unchanged.
+
 ## Generate an image with `gen_image`
 
 Use `gen_image()` when there is no source image and you want to create a new image from a prompt.

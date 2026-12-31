@@ -1,7 +1,7 @@
 from typing import List, Union, Tuple
 from akasha.utils.prompts.format import language_dict
 from akasha.constants import DEFAULT_USER_AGENT
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 import os
 # from langchain_core.messages import HumanMessage, SystemMessage, AIMessage
 
@@ -800,6 +800,19 @@ def format_image_llama_prompt(image_path: Union[List[str], str],
     return [{"role": "user", "content": image_content}]
 
 
+def _append_image_label(content: list, paths: List[str], index: int) -> None:
+    """Identify each image in a multi-image request without exposing local directories."""
+    if len(paths) < 2:
+        return
+    path = paths[index]
+    if is_url(path):
+        path = unquote(urlparse(path).path)
+    name = os.path.basename(path)
+    name = "".join(c if c.isprintable() else " " for c in name).strip()
+    suffix = f" ({name})" if name else ""
+    content.append({"type": "text", "text": f"Image {index + 1}{suffix}:"})
+
+
 def format_image_anthropic_prompt(image_path: Union[List[str], str],
                                   prompt: str) -> List[dict]:
     import base64
@@ -808,10 +821,9 @@ def format_image_anthropic_prompt(image_path: Union[List[str], str],
     image_content = [{"role": "user", "content": []}]
     if isinstance(image_path, str):
         image_path = [image_path]
-    image_count = 0
 
-    for imgP in image_path:
-        image_count += 1
+    for index, imgP in enumerate(image_path):
+        _append_image_label(image_content[0]["content"], image_path, index)
         if imgP.split(".")[-1] == "jpg":
             image_media_type = "image/jpeg"
         else:
@@ -826,10 +838,6 @@ def format_image_anthropic_prompt(image_path: Union[List[str], str],
             url_content = base64.standard_b64encode(open(
                 imgP, "rb").read()).decode("utf-8")
 
-        # image_content[0]["content"].append({
-        #     "type": "text",
-        #     "text": f"Image {image_count}:"
-        # })
         image_content[0]["content"].append({
             "type": "image",
             "source": {
@@ -850,10 +858,9 @@ def format_image_gemini_prompt(image_path: Union[str, List[str]], prompt: str):
     image_content = [{"type": "text", "text": prompt}]
     if isinstance(image_path, str):
         image_path = [image_path]
-    image_count = 0
 
-    for imgP in image_path:
-        image_count += 1
+    for index, imgP in enumerate(image_path):
+        _append_image_label(image_content, image_path, index)
         if imgP.split(".")[-1] == "jpg":
             image_media_type = "image/jpeg"
         else:
@@ -882,7 +889,8 @@ def format_image_gpt_prompt(image_path: Union[str, List[str]],
     if isinstance(image_path, str):
         image_path = [image_path]
 
-    for imgP in image_path:
+    for index, imgP in enumerate(image_path):
+        _append_image_label(image_content, image_path, index)
         if is_url(imgP):
             url_content = {"url": imgP}
         else:

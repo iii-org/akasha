@@ -9,7 +9,7 @@ akasha is a Python toolkit for document question answering, image understanding,
 It provides one consistent interface for remote and local model workflows while keeping provider-specific integrations behind model aliases such as `openai:`, `gemini:`, `anthropic:`, and `ollama:`.
 
 - manual: <https://iii-org.github.io/akasha/>
-- Current package version: `1.9.0`
+- Current package version: `1.9.1`
 
 ## What akasha provides
 
@@ -206,6 +206,20 @@ answer = qa.vision(
 )
 print(answer)
 ```
+
+For multiple images, Akasha inserts a label such as `Image 1 (original.png):`
+before each image. Refer to files by name, or use their numbers when names repeat.
+
+```python
+answer = qa.vision(
+    prompt="What changed in revised.png compared with original.png?",
+    image_path=["./original.png", "./revised.png"],
+)
+print(answer)
+```
+
+OpenAI, Gemini and Anthropic receive filenames in multi-image requests.
+Labels omit local directories and URL query strings. Single-image requests are unchanged.
 
 Use `gen_image()` to create a new image, or `edit_image()` to remove, add, or change content in an existing image:
 
