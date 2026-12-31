@@ -181,11 +181,13 @@ def test_provider_agents_stream_contract(provider, model, required_key):
 
     assert events, f"{provider} returned no agent events"
     assert all(
-        isinstance(event, dict) and event.get("type") in {"answer", "tool", "warning"}
+        isinstance(event, dict) and event.get("type") in {"answer_delta", "answer", "tool", "warning"}
         for event in events
     )
     answer = "".join(event.get("data", "") for event in events if event["type"] == "answer")
     assert answer.strip(), f"{provider} returned no answer event"
+    # This probe has no tools, so all visible deltas belong to the answer.
+    assert "".join(e["data"] for e in events if e["type"] == "answer_delta") == answer
     _assert_json_safe(events)
     _assert_json_safe(agent.logs)
 
@@ -243,7 +245,7 @@ def test_gemini_thinking_true_agents_contract():
     assert "".join(
         event["data"] for event in events if event["type"] == "answer"
     ).strip()
-    assert all(event["type"] in {"thinking", "answer", "tool"} for event in events)
+    assert all(event["type"] in {"thinking", "answer_delta", "answer", "tool"} for event in events)
     _assert_json_safe(events)
     _assert_json_safe(agent.logs)
 
