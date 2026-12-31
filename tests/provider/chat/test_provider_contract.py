@@ -16,7 +16,7 @@ from tests.support.live import load_test_env, require_keys, require_ollama
 from tests.support.paths import REPO_ROOT
 
 import akasha
-from tests.support.model_limits import output_token_budget
+from tests.support.model_limits import output_token_budget, thinking_budget
 
 
 MODEL_MANIFEST = REPO_ROOT / "tests" / "config" / "model_manifest.yaml"
@@ -259,7 +259,7 @@ def test_provider_thinking_true_ask_contract(provider, model, required_key):
     qa = akasha.ask(
         model=model,
         thinking=True,
-        thinking_budget="medium",
+        thinking_budget=thinking_budget(model),
         max_output_tokens=output_token_budget(model),
         env_file=env_file,
         keep_logs=True,
@@ -279,7 +279,7 @@ def test_provider_thinking_true_stream_contract(provider, model, required_key):
         model=model,
         stream=True,
         thinking=True,
-        thinking_budget="medium",
+        thinking_budget=thinking_budget(model),
         max_output_tokens=output_token_budget(model),
         env_file=env_file,
         keep_logs=True,

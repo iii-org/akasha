@@ -1,7 +1,7 @@
 """Validate live budgets at the actual provider factory boundary."""
 import pytest
 from akasha.utils.models.chat import build_chat_model
-from tests.support.model_limits import model_settings, output_token_budget
+from tests.support.model_limits import model_settings, output_token_budget, thinking_budget
 
 pytestmark = pytest.mark.unit
 
@@ -25,11 +25,13 @@ def test_live_budget_and_effective_request_fit_documented_limit(model, thinking)
                "AZURE_OPENAI_BASE_URL": "https://example.invalid/v1"}
     instance = build_chat_model(
         provider, name, env, max_output_tokens=budget,
-        thinking=thinking, thinking_budget="medium",
+        thinking=thinking, thinking_budget=thinking_budget(model),
     )
     effective = (instance.max_output_tokens if provider == "gemini"
                  else instance.max_tokens)
     assert budget <= effective <= ceiling
+    if model == "azure:DeepSeek-V4-Flash" and thinking:
+        assert instance.reasoning_effort == "low"
     if provider == "anthropic" and thinking:
         assert instance.thinking["budget_tokens"] < effective
 

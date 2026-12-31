@@ -14,6 +14,7 @@ models:
   # Azure deployment name；實際呼叫使用 AZURE_OPENAI_* 環境變數。
   - id: "azure:DeepSeek-V4-Flash"
     provider: "azure"
+    test_thinking_budget: "low"  # This deployment rejects medium.
     test_group: "pr"
     test_max_output_tokens: 8192
     capabilities:

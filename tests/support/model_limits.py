@@ -24,6 +24,10 @@ def model_settings():
     return {item["id"]: item for item in yaml.safe_load(path.read_text(encoding="utf-8"))["models"]}
 
 
+def thinking_budget(model):
+    return model_settings().get(model, {}).get("test_thinking_budget", "medium")
+
+
 def output_token_budget(model):
     """Keep the test budget separate from the documented service ceiling."""
     entry = model_settings().get(model, {})
