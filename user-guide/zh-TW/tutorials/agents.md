@@ -171,7 +171,9 @@ Skill 不是 Tool 的替代品。Skill 提供指示、資源與受控制的工�
 
 ## 第四步：觀察執行過程
 
-如果應用程式需要在執行期間看到 thinking、tool 與 answer 事件，可以使用 `stream=True`：
+使用 `stream=True` 可在工具或 Skill 執行期間接收事件。下例只印出確認後的回答，
+並將工具進度另行顯示。若要保留前言並逐段附加文字，請參考
+[串流事件](streaming.md) 的 `answer_delta` 範例。
 
 ```python
 agent = akasha.agents(
@@ -179,19 +181,19 @@ agent = akasha.agents(
     skills=[str(skill_path)],
     stream=True,
     thinking=True,
-    verbose=True,
+    verbose=False,
 )
 
 for event in agent("請使用 hello-skill 向 Alice 打招呼。"):
-    if event["type"] == "tool":
+    if event["type"] == "progress":
+        print("[progress]", event["data"])
+    elif event["type"] == "tool":
         print("[tool]", event["data"])
     elif event["type"] == "thinking":
         print("[thinking]", event["data"])
     elif event["type"] == "answer":
         print(event["data"], end="", flush=True)
 ```
-
-事件意義請參考[串流事件](streaming.md)。
 
 ## 常見問題
 
@@ -213,8 +215,8 @@ LangChain 官方 `create_structured_chat_agent` 產生工具說明並解析 JSON
 的 Agent，以及其他供應商維持原流程。
 
 此路徑支援 `agent(...)`、`await agent.acall(...)` 與 `stream=True`。
-每輪會先收齊模型動作，再產生既有的 progress、tool、thinking、answer 事件；
-不會將內部 JSON 當作答案顯示。工具選擇仍取決於模型能力。JSON 解析錯誤及
+每輪會先收齊並解析模型動作，回答的 `answer_delta` 可能一次送出完整文字。
+內部 JSON 不會出現在串流文字或正式答案中。工具選擇仍取決於模型能力。JSON 解析錯誤及
 供應商錯誤會直接回報，不會隱藏重試。非同步專用工具仍需使用 `stream=False`。
 
 可透過公開 Agent 介面執行真實模型驗收：

@@ -31,11 +31,14 @@ Akasha 將 Agent 從自製 JSON ReAct loop 升級為 LangChain 1.3+ `create_agen
 
 ## Streaming contract
 
-2026-09 更新：Agent 新增獨立 `progress` 事件與內建進度提示；一般文字會等模型該輪結束後分類為進度或答案，不再逐 token 顯示。thinking 仍可逐段輸出。以下為原始介面設計，最新契約見 [Agent progress contract](2026-09-agent-progress.md)。
-
-`agents(..., stream=True)` 與 `ask(..., stream=True, thinking=True)` 使用固定事件格式。Agent 底層使用 LangGraph `stream_mode="messages"`，因此 answer/thinking 是逐 chunk 產生；實際網路傳輸仍可能將多個 chunk 批次送回。
+Agent 使用 LangGraph `stream_mode="messages"`。開啟 `stream=True` 後，
+`answer_delta` 提供即時文字，`answer` 提供該輪確認後的完整回答。
+若模型接著呼叫工具，先前的說明會保留在對話中。請勿將 `progress` 或 `answer` 再次附加到同一段對話。
+詳見 [Agent progress contract](2026-09-agent-progress.md)。
 
 ```python
+{"type": "answer_delta", "data": "..."}
+{"type": "progress", "data": "..."}
 {"type": "answer", "data": "..."}
 {"type": "tool", "data": {...}}
 {"type": "thinking", "data": "..."}  # thinking=True 且 stream=True
@@ -60,7 +63,7 @@ for event in agent("請比較向量資料庫與關聯式資料庫"):
         print(event["data"], end="", flush=True)
 ```
 
-`ask()` 在 `thinking=True` 的串流模式也回傳相同事件格式；`thinking=False` 則維持既有字串 chunk 介面，以保持 API 相容性。非串流 `ask()` 與 `agents()` 均回傳 `str`。
+`ask()` 在 `thinking=True` 的串流模式會逐段送出 `answer` 和可選的 `thinking` 事件。關閉 `thinking` 時直接回傳字串片段。非串流 `ask()` 與 `agents()` 均回傳 `str`。
 
 ## Thinking provider mapping
 

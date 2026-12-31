@@ -20,7 +20,7 @@ Date: 2026-07-28
 | `ask(stream=True, thinking=False)` | `str` chunks | 逐段串接後顯示為答案 |
 | `ask(stream=True, thinking=True)` | event dict | 處理 `thinking` 與 `answer` |
 | `agents(stream=False)` | `str` | 直接顯示，這就是答案 |
-| `agents(stream=True)` | event dict | 處理 `thinking`、`tool`、`answer` |
+| `agents(stream=True)` | event dict | 以 `answer_delta` 逐段顯示，`answer` 確認，另行處理 `thinking`、`progress`、`tool` |
 
 ## Streaming event 共通格式
 
@@ -46,7 +46,7 @@ Date: 2026-07-28
 }
 ```
 
-`answer.data` 可能是部分文字。前台應依順序串接所有 `answer.data`，串接完成後才是完整答案：
+Agent 的 `answer.data` 是本輪完整回答。即時顯示請依序附加 [`answer_delta`](../user-guide/zh-TW/tutorials/streaming.md)，這會保留模型呼叫工具前的操作說明。`ask` 的 `answer.data` 則可能只有部分文字。以下寫法可取得正式答案。
 
 ```python
 answer = "".join(
@@ -145,11 +145,13 @@ agent = akasha.agents(
             "content": "execution: repl\nstdout:\n5.0",
         },
     },
+    {"type": "answer_delta", "data": "平均值是 "},
+    {"type": "answer_delta", "data": "5.0。"},
     {"type": "answer", "data": "平均值是 5.0。"},
 ]
 ```
 
-實際 stream 可能包含多個 thinking/answer chunk，也可能沒有 thinking 事件；前台必須接受事件數量為零個或多個。
+實際事件數量依模型而異。上例省略了工具前的 `progress` 事件。
 
 ### 前台事件分流範例
 
@@ -163,6 +165,10 @@ for event in agent("計算平均值"):
     if event_type == "thinking":
         thinking_parts.append(event.get("data", ""))
         render_thinking(event.get("data", ""))
+    elif event_type == "progress":
+        render_progress(event["data"])
+    elif event_type == "answer_delta":
+        append_to_transcript(event["data"])
     elif event_type == "tool":
         tool = event.get("data", {})
         render_tool(
@@ -171,7 +177,6 @@ for event in agent("計算平均值"):
         )
     elif event_type == "answer":
         answer_parts.append(event.get("data", ""))
-        render_answer(event.get("data", ""))
 
 final_answer = "".join(answer_parts)
 ```

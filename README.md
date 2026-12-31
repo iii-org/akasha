@@ -9,7 +9,7 @@ akasha is a Python toolkit for document question answering, image understanding,
 It provides one consistent interface for remote and local model workflows while keeping provider-specific integrations behind model aliases such as `openai:`, `gemini:`, `anthropic:`, and `ollama:`.
 
 - manual: <https://iii-org.github.io/akasha/>
-- Current package version: `1.8.4`
+- Current package version: `1.9.0`
 
 ## What akasha provides
 
@@ -321,41 +321,41 @@ field contain the progress messages; `agent.response` contains only the answer.
 
 ## Streaming events
 
-Non-streaming calls return a string. Streaming agents return JSON-serializable event dictionaries:
+Set `stream=True` to receive JSON-serializable events even when tools are enabled.
+The default `stream=False` returns a string. With `today_tool` from the previous
+section, the following example keeps the model's explanation before the tool
+call and prints the answer as it arrives.
 
 ```python
 agent = akasha.agents(
     model="gemini:gemini-2.5-flash",
-    tools=[],
+    tools=[today_tool],
     stream=True,
-    thinking=True,
+    verbose=False,
 )
 
-for event in agent("Explain the difference between a vector store and an embedding model."):
-    if event["type"] == "thinking":
-        print("[thinking]", event["data"])
-    elif event["type"] == "tool":
-        print("[tool]", event["data"])
-    elif event["type"] == "progress":
-        print("[progress]", event["data"])
-    elif event["type"] == "answer":
+for event in agent("Use today_status and explain its result."):
+    if event["type"] == "answer_delta":
         print(event["data"], end="", flush=True)
-```
+    elif event["type"] == "tool":
+        print()
 
-The event types are:
+print()
+```
 
 | Event | Meaning |
 | --- | --- |
-| `answer` | Final-answer text, released after the model turn is classified |
-| `progress` | User-visible operation explanation, independent of thinking |
-| `thinking` | Provider reasoning/thinking content, when available and enabled |
-| `tool` | A tool or Skill result |
+| `answer_delta` | Append visible model text, including narration before a tool call. |
+| `progress` | Operation description or fallback tool name. May repeat streamed narration. |
+| `tool` | Tool or Skill result. |
+| `answer` | Complete confirmed answer for the turn. |
+| `thinking` | Optional provider reasoning output, when enabled and available. |
 
-Agent text is buffered until the model turn ends, because tool calls can arrive
-after text chunks. This prevents progress from leaking into `answer` events;
-answer text is no longer displayed token by token. Thinking events remain
-incremental. With `verbose=True`, Akasha prints the events itself, so consume the
-generator without printing each event again unless you want duplicate output.
+For a live transcript, append only `answer_delta` text. Appending `progress` or
+`answer` as well can duplicate text. For a final answer without tool narration,
+read `answer` or use `agent.response` after consuming the stream. See the
+[streaming walkthrough](user-guide/en/tutorials/streaming.md) or
+[繁體中文串流範例](user-guide/zh-TW/tutorials/streaming.md).
 
 `ask(stream=True, thinking=False)` currently yields text chunks. `ask(stream=True, thinking=True)` yields `answer` and optional `thinking` events.
 
@@ -371,6 +371,14 @@ agent = akasha.agents(
 ```
 
 Skills can provide instructions, resources, and allowlisted tool bundles. Skill tools are surfaced through normal `tool` events.
+
+Set `preload_skills=True` to activate the supplied Skills before the first model
+turn. This is useful when your application has already selected the Skill. The
+default uses the model's `load_skill` tool. Applications that supply their own
+stage prompt can set `include_skill_instructions=False`. Set
+`enable_skill_tools=False` to restrict the Agent to the application's
+`tools` while keeping the Skill active. Use `middleware=[...]` to compose
+additional LangChain middleware with the Skill runtime.
 
 MCP tools can be discovered with `langchain-mcp-adapters`, normalized with `akasha.normalize_mcp_tools()`, and passed to `akasha.agents(tools=...)`. The supported transports are local `stdio` and remote Streamable HTTP. New integrations should use one Streamable HTTP `/mcp` endpoint; the older HTTP+SSE transport is deprecated.
 

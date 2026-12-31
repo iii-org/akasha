@@ -66,7 +66,8 @@ def test_public_agent_executes_generated_tool_and_reads_result(ollama_transport,
         result = agent("Read record 42 using the tool.")
     if mode == "stream":
         events = list(result)
-        assert [e["type"] for e in events] == ["progress", "tool", "answer"]
+        assert [e["type"] for e in events] == ["progress", "tool", "answer_delta", "answer"]
+        assert events[2]["data"] == "VERIFIED_7391"
         result = "".join(e["data"] for e in events if e["type"] == "answer")
         assert '"action"' not in result
     assert result == "VERIFIED_7391"

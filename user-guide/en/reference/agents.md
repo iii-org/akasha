@@ -41,7 +41,10 @@ The non-streaming call returns the final answer. The asynchronous equivalent is:
 answer = await agent.acall("Run this task asynchronously.")
 ```
 
-When `stream=True`, the call yields event dictionaries. See [Streaming events](../tutorials/streaming.md) for event handling.
+With `stream=True`, append `answer_delta` text to keep narration before tool
+calls and the answer. Appending `progress` or `answer` as well can duplicate text.
+For confirmed answers alone, consume `answer` or read `agent.response` after
+the stream ends. See [Streaming events](../tutorials/streaming.md).
 
 ## Tool and Skill inputs
 

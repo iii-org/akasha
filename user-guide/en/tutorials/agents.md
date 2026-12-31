@@ -172,7 +172,10 @@ The Skill is not a replacement for a Tool. A Skill provides instructions, resour
 
 ## Step 4: Observe what happened
 
-Use `stream=True` when your application needs thinking, tool, and answer events while the agent runs:
+Use `stream=True` to receive events while the agent uses tools or Skills.
+This console example prints progress separately and waits for confirmed answers.
+For a live transcript with narration, see the `answer_delta` example in
+[Streaming events](streaming.md).
 
 ```python
 agent = akasha.agents(
@@ -180,19 +183,19 @@ agent = akasha.agents(
     skills=[str(skill_path)],
     stream=True,
     thinking=True,
-    verbose=True,
+    verbose=False,
 )
 
 for event in agent("Use the hello-skill to greet Alice."):
-    if event["type"] == "tool":
+    if event["type"] == "progress":
+        print("[progress]", event["data"])
+    elif event["type"] == "tool":
         print("[tool]", event["data"])
     elif event["type"] == "thinking":
         print("[thinking]", event["data"])
     elif event["type"] == "answer":
         print(event["data"], end="", flush=True)
 ```
-
-For the event meanings, see [Streaming events](streaming.md).
 
 ## Troubleshooting
 
@@ -210,9 +213,9 @@ tool-specific usage rules in its description. Plain Ollama `ask`, agents
 without tools or Skills, and other model providers retain their existing path.
 
 The Ollama JSON path supports `agent(...)`, `await agent.acall(...)`, and
-`stream=True`. Each complete model decision is buffered before emitting the
-usual progress, tool, thinking, and answer events; internal JSON is not
-displayed as answer text. Tool selection still depends on the model. JSON
+`stream=True`. The adapter parses a complete model decision first, so an
+`answer_delta` may contain the whole answer. Internal JSON stays out of
+both streamed text and confirmed answers. Tool selection still depends on the model. JSON
 parse errors and provider failures propagate without a hidden retry. As with
 other providers, async-only tools require `stream=False`.
 

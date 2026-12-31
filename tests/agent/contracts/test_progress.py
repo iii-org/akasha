@@ -100,7 +100,10 @@ def test_stream_progress_precedes_tool_and_never_enters_answer(
     events = list(agent("查庫存", include_thinking=False))
     progress = [e["data"] for e in events if e["type"] == "progress"]
     assert progress == [narration or "準備呼叫工具 check_inventory。"]
-    assert [e["type"] for e in events] == ["progress", "tool", "answer"]
+    assert [e["type"] for e in events if e["type"] != "answer_delta"] == ["progress", "tool", "answer"]
+    deltas = [e for e in events if e["type"] == "answer_delta"]
+    assert all(set(e) == {"type", "data"} and e["data"] for e in deltas)
+    assert "".join(e["data"] for e in deltas) == narration + agent.response
     assert agent.response == "需要等候補貨。"
     assert events[-1]["data"] == agent.response
     assert "[answer]" in capsys.readouterr().out
@@ -163,7 +166,13 @@ def test_multiple_steps_quiet_mode_and_reuse_keep_final_answer_clean(monkeypatch
     result = agent("何時交貨？")
     if stream:
         events = list(result)
-        assert [e["type"] for e in events] == ["progress", "tool", "progress", "tool", "answer"]
+        assert [e["type"] for e in events if e["type"] != "answer_delta"] == [
+            "progress", "tool", "progress", "tool", "answer",
+        ]
+        assert all("replace" not in e for e in events)
+        assert "".join(e["data"] for e in events if e["type"] == "answer_delta") == (
+            "我先查詢目前庫存。庫存不足，接著確認補貨日期。最早可於星期五交貨。"
+        )
     else:
         assert result == "最早可於星期五交貨。"
     assert agent.response == "最早可於星期五交貨。"
@@ -172,7 +181,11 @@ def test_multiple_steps_quiet_mode_and_reuse_keep_final_answer_clean(monkeypatch
     ]
     result = agent("謝謝")
     if stream:
-        assert list(result) == [{"type": "answer", "data": "不客氣。"}]
+        assert list(result) == [
+            {"type": "answer_delta", "data": "不客氣"},
+            {"type": "answer_delta", "data": "。"},
+            {"type": "answer", "data": "不客氣。"},
+        ]
     assert agent.progress == []
     assert agent.logs[agent.timestamp_list[-1]]["progress"] == []
     assert capsys.readouterr().out == ""
@@ -225,6 +238,7 @@ def test_tool_internal_model_text_is_not_an_agent_answer(monkeypatch):
     agent = akasha.agents(model="fake:model", tools=[lookup], stream=True)
     events = list(agent("查資料"))
     assert [e["data"] for e in events if e["type"] == "answer"] == ["正式答案。"]
+    assert "".join(e["data"] for e in events if e["type"] == "answer_delta") == "先查資料。正式答案。"
     assert agent.response == "正式答案。"
 
 
@@ -237,8 +251,8 @@ def test_fragmented_tool_arguments_are_assembled_once_with_thinking(monkeypatch)
             self.cursor += 1
             for chunk in [
                 AIMessageChunk(content="", additional_kwargs={"reasoning_content": "分析請求"}),
-                AIMessageChunk(content="先查商品庫存。"),
-                AIMessageChunk(content="", tool_call_chunks=[
+                AIMessageChunk(content="先查商品"),
+                AIMessageChunk(content="庫存。", tool_call_chunks=[
                     {"name": "lookup", "args": '{"sku":', "id": "l1", "index": 0}
                 ]),
                 AIMessageChunk(content="", tool_call_chunks=[
@@ -259,7 +273,13 @@ def test_fragmented_tool_arguments_are_assembled_once_with_thinking(monkeypatch)
     monkeypatch.setattr("akasha.utils.atman.handle_model", lambda *a, **k: model)
     agent = akasha.agents(model="fake:model", tools=[lookup], stream=True, thinking=True)
     events = list(agent("查 A123"))
-    assert [e["type"] for e in events] == ["thinking", "progress", "tool", "answer"]
+    assert [e["type"] for e in events] == [
+        "thinking", "answer_delta", "answer_delta", "progress", "tool",
+        "answer_delta", "answer_delta", "answer",
+    ]
+    assert events[1]["data"] + events[2]["data"] == "先查商品庫存。"
+    assert events[3]["data"] == "先查商品庫存。"
+    assert events[5]["data"] + events[6]["data"] == events[7]["data"]
     assert seen == ["A123"]
     assert agent.tool_calls == [{"name": "lookup", "args": {"sku": "A123"}, "id": "l1", "type": "tool_call"}]
     assert agent.thoughts == ["分析請求"]

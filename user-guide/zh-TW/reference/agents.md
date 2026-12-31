@@ -41,7 +41,7 @@ print(answer)
 answer = await agent.acall("請非同步執行這個任務。")
 ```
 
-使用 `stream=True` 時，呼叫會產生事件字典。請參考 [串流事件](../tutorials/streaming.md)。
+使用 `stream=True` 時，依序附加 `answer_delta` 的文字即可保留工具前言與回答。請勿再附加 `progress` 或 `answer`，以免重複。若只需正式答案，讀取 `answer` 或在串流結束後使用 `agent.response`。詳見[串流事件](../tutorials/streaming.md)。
 
 ## Tool 與 Skill 輸入
 

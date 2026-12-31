@@ -78,6 +78,8 @@ def test_agents_stream_normalizes_tool_thinking_and_answer_events(monkeypatch):
 
     add_tool = create_tool("Add two numbers.", add, "add")
 
+    resumed = []
+
     class FakeAgent:
         def stream(self, _payload, config=None, stream_mode=None):
             assert stream_mode == "messages"
@@ -95,6 +97,8 @@ def test_agents_stream_normalizes_tool_thinking_and_answer_events(monkeypatch):
                     {"type": "text", "text": "5"},
                 ]
             )
+            resumed.append(True)
+            yield AIMessageChunk(content=".")
 
     monkeypatch.setattr(
         "akasha.utils.atman.handle_model",
@@ -109,14 +113,19 @@ def test_agents_stream_normalizes_tool_thinking_and_answer_events(monkeypatch):
         thinking=True,
         keep_logs=True,
     )
-    events = list(agent("calculate 2 + 3"))
+    stream = agent("calculate 2 + 3")
+    events = [next(stream) for _ in range(4)]
+    assert not resumed
+    events.extend(stream)
 
-    assert [event["type"] for event in events] == ["progress", "tool", "thinking", "answer"]
-    assert events[-2:] == [
+    assert [event["type"] for event in events[:2]] == ["progress", "tool"]
+    assert events[2:] == [
         {"type": "thinking", "data": "use tool result"},
-        {"type": "answer", "data": "5"},
+        {"type": "answer_delta", "data": "5"},
+        {"type": "answer_delta", "data": "."},
+        {"type": "answer", "data": "5."},
     ]
     assert calls == [(2, 3)]
     json.dumps(events, ensure_ascii=False)
     json.dumps(agent.logs, ensure_ascii=False)
-    assert agent.logs[agent.timestamp_list[0]]["response"] == "5"
+    assert agent.logs[agent.timestamp_list[0]]["response"] == "5."

@@ -16,9 +16,13 @@ stream events, console output and `agent.logs`.
 - Tool progress is visible before execution, including non-streaming calls.
 - Existing caller prompts, skills, thinking controls and async tools remain usable.
 
-Text must be classified at the end of a model turn because a tool call can arrive
-after text chunks. Buffer ambiguous text until that point rather than leak
-progress into answer events. Thinking can still stream independently.
+## Append-only streaming (2026-12)
+
+With `stream=True`, append `answer_delta` text to the transcript. A later tool
+call leaves earlier narration visible. Tool arguments stay out of the text.
+The separate `progress` and `answer` events carry complete descriptions and
+answers, so appending them to the transcript can repeat content. Thinking
+streams independently. See the [UI example](../user-guide/en/tutorials/streaming.md).
 
 Validation uses a scripted model at the external model boundary and real
 LangChain orchestration/tools; no provider credentials are required. Live model

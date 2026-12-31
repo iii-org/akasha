@@ -120,8 +120,11 @@ subsequent runs. Change `--memory-name` for another collection.
 
 Agent/Skills examples use `verbose=True`. They consume stream events without
 printing them a second time. `[progress]`, `[tool]`, and `[answer]` work
-independently of thinking. Agent answer text is emitted after a model turn is
-classified; it is not token-by-token text. Ask/RAG streams are consumed by
+independently of thinking. The console prints confirmed answers. For an
+append-only transcript, set `verbose=False` and append only `answer_delta`
+text. This preserves narration before tool calls without repeating the full
+`progress` or `answer` events. See the [streaming example](../user-guide/en/tutorials/streaming.md).
+Ask/RAG streams are consumed by
 `print_response()`, which handles both string chunks and event dictionaries.
 
 Image generation, image editing, BERT downloads and evaluation are explicit
