@@ -370,6 +370,7 @@ def test_agent_stream_enables_thinking_events_automatically(monkeypatch):
 
     assert events == [
         {"type": "thinking", "data": "private plan"},
+        {"type": "answer_delta", "data": "final answer"},
         {"type": "answer", "data": "final answer"},
     ]
 
@@ -404,5 +405,6 @@ def test_agent_stream_accepts_langgraph_v2_update_shape(monkeypatch):
         stream=True,
     )
     assert list(agent("question")) == [
+        {"type": "answer_delta", "data": "final answer"},
         {"type": "answer", "data": "final answer"}
     ]

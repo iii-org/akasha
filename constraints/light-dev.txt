@@ -334,7 +334,7 @@ packaging==26.3
     #   langsmith
     #   onnxruntime
     #   pytest
-pillow==12.3.0
+pillow==13.0.0
     # via akasha-terminal
 pluggy==1.6.0
     # via
@@ -388,8 +388,10 @@ pygments==2.20.0
     # via
     #   pytest
     #   rich
-pyjwt==2.13.0
-    # via mcp
+pyjwt==2.15.1
+    # via
+    #   akasha-terminal
+    #   mcp
 pypdf==6.15.0
     # via akasha-terminal
 pypika==0.51.1

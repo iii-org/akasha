@@ -80,8 +80,8 @@ def test_light_excludes_large_optional_feature_stacks():
 def test_feature_extras_are_available_and_full_keeps_them():
     extras = _project_metadata()["optional-dependencies"]
     expected = {
-        "ui": {"streamlit", "streamlit_option_menu"},
-        "tracking": {"mlflow"},
+        "ui": {"streamlit", "streamlit_option_menu", "pyarrow"},
+        "tracking": {"mlflow", "pyarrow"},
         "documents": {"unstructured", "python-pptx"},
         "faiss": {"faiss-cpu"},
     }
